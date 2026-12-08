@@ -11,7 +11,9 @@
 // touch), every page must fit its width (no sideways scroll of the page or
 // its content; canvases sized, not scaled) and the NavToggle must open the
 // pages in a Drawer that choosing one closes. The keyboard's Tab reaches the
-// skip link first and its Enter focuses the main region. Real drags on the DOM, as a
+// skip link first and its Enter focuses the main region. Each Drawer of the
+// Drawer page opens on the DOM with the focus inside it and nothing
+// scrolled. Real drags on the DOM, as a
 // hand makes them (CDP input): a mouse swipe over a Carousel's image moves
 // it (no native image drag takes the pointer), a mouse drag of a Sortable's
 // handle moves its item (one change told, no text selected, the focus on the
@@ -288,6 +290,38 @@ async function drawer() {
   await wait(() => links().length === 0, 20000, 'the Drawer to close');
   return 'opened, chose Badge, closed';
 }
+// The Drawer page's demos on the DOM: each drawer opens with the focus inside it and nothing scrolls. A focus
+// that scrolled to content still off its edge moves the boxes around the drawer (the page behind it, sideways
+// for one from the right, down for one from the bottom).
+async function opened() {
+  await visit('drawer', 'dom');
+  const openers = await wait(() => { const a = [...document.querySelectorAll('[data-page="drawer"] [data-demo] [data-ren-root^="dom-"] [data-ren="Action"]')]; return a.length > 0 && a; }, 20000, 'the Drawer demos');
+  const dialog = () => document.querySelector('[data-page="drawer"] [role="dialog"]');
+  for (const opener of openers) {
+    const name = opener.textContent;
+    // Where each scrolled box stands now: a scroll heard later counts only when it left there.
+    const at = new Map();
+    for (const el of document.querySelectorAll('*')) if (el.scrollLeft !== 0 || el.scrollTop !== 0) at.set(el, el.scrollLeft + ',' + el.scrollTop);
+    const moved = [];
+    const hear = e => {
+      const el = e.target === document ? document.scrollingElement : e.target;
+      const now = el.scrollLeft + ',' + el.scrollTop;
+      if (now !== (at.get(el) ?? '0,0')) moved.push((el.getAttribute('data-ren') ?? el.localName) + ' to ' + now);
+    };
+    document.addEventListener('scroll', hear, true);
+    opener.click();
+    const box = await wait(dialog, 20000, 'the Drawer of ' + name);
+    await wait(() => box.contains(document.activeElement), 20000, 'the focus in the Drawer of ' + name);
+    // Entered: its box stays where it is.
+    let last = '';
+    await wait(() => { const r = box.getBoundingClientRect(); const now = r.x + ',' + r.y; const same = now === last; last = now; return same; }, 20000, 'the Drawer of ' + name + ' to enter');
+    document.removeEventListener('scroll', hear, true);
+    if (moved.length > 0) throw new Error('opening the Drawer of ' + name + ' scrolled ' + moved.join(', '));
+    document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await wait(() => dialog() === null, 20000, 'the Drawer of ' + name + ' to close');
+  }
+  return openers.length + ' drawers opened, nothing scrolled';
+}
 // What took the pointer from a drag: a native drag (not canceled) or a pointercancel.
 const taken = [];
 document.addEventListener('dragstart', e => e.defaultPrevented || taken.push('a native drag of ' + (e.target.localName ?? 'text')));
@@ -425,7 +459,7 @@ async function skipped() {
   if (main.getAttribute('tabindex') !== '-1') throw new Error('the main region is in the Tab order: tabindex ' + main.getAttribute('tabindex'));
   return 'the main region focused, out of the Tab order';
 }
-return { wait, visit, theme, data, alike, shaped, phone, drawer, aim, still, dragged, point, menued, printed, props, skipLink, skipFocused, skipped };
+return { wait, visit, theme, data, alike, shaped, phone, drawer, opened, aim, still, dragged, point, menued, printed, props, skipLink, skipFocused, skipped };
 })();
 `;
 
@@ -656,6 +690,8 @@ try {
           await cdp.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
           await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
         }
+      // A Drawer's opening on the DOM, its focus taken while it slides in: nothing behind it scrolls.
+      if (pages.includes('drawer') && renderers.includes('dom')) await run('drawer opens still', 'ruiCheck.opened()');
       // As a phone: every page on the DOM, one on each canvas renderer, and the Drawer.
       await cdp.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
       await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });

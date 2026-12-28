@@ -211,7 +211,8 @@ Chrome under `ulimit -v`.
   answer the same presses and animate the same on the Clock; what opens over
   the page is built and laid out on three.js, in the overlay and from a
   panel, in the `dir` it is opened under, and painted where it is on Skia,
-  over a page shorter and one taller than the canvas; the shell on a
+  over a page shorter and one taller than the canvas, and against its trigger in
+  a panel as the scene shows it and moves it; the shell on a
   phone (below the theme's `md` breakpoint) opens the pages, search and
   colors in a Drawer from its NavToggle and closes it on the page chosen, and a
   wide screen keeps the sidebar and the header search.

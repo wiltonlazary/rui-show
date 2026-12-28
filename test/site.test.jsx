@@ -14,8 +14,8 @@ import { Window } from 'happy-dom';
 import * as THREE from 'three';
 import { $three } from 'ren-three';
 import { $signal, $read, $write, $roots, $active, $dispose, $settle, Root, View } from 'ren-core';
-import { BASE_THEME, Clock, manualClock, Rui, Button, Text, Popover, HoverCard, Tooltip, Menu, Modal, Drawer, Dialog, ActionBar, Floater, Pin } from 'rui-core';
-import { Window as Pane } from 'rui-core/more';
+import { BASE_THEME, Clock, manualClock, Rui, Button, Text, Popover, HoverCard, Tooltip, Menu, Modal, Drawer, Dialog, ActionBar, Floater, Pin, Select, TextInput } from 'rui-core';
+import { Window as Pane, ContextMenu } from 'rui-core/more';
 import { Notifications } from 'rui-core/notifications';
 import { LoadBar } from 'rui-core/load-bar';
 import { App, pages, find, matches, ranked, PHONE } from '../src/app.jsx';
@@ -627,6 +627,130 @@ describe('what opens over the page, on three.js', () => {
           assert.ok(expected.some(line => line.startsWith('shown ')), `${what}, a page ${height} high, ${dir}: painted on Skia`);
           assert.deepEqual(painted(three, clock, () => three.overlay.commands()), expected, `${what}, a page ${height} high, ${dir}`);
         }
+  });
+});
+
+describe('what opens against a trigger in a panel of the scene, on three.js', () => {
+  const size = { width: 480, height: 360 };
+  /**
+   * Each with its trigger and its content's boxes given to refs, and what opens it besides itself: a pointer
+   * event at a point of the trigger (`at`: 0 to 1 of its box).
+   * @type {Record<string, { view: (trigger: any, shown: any) => any, opens?: (three: any, x: number, y: number) => void, side?: 'top' | 'middle' | 'point' }>}
+   */
+  const AGAINST = {
+    Popover: { view: (trigger, shown) => <Popover defaultOpen at="bottom-start"><Popover.Trigger><Text ref={trigger}>trigger</Text></Popover.Trigger><Popover.Panel><View ref={shown}><Text>shown</Text></View></Popover.Panel></Popover> },
+    HoverCard: { view: (trigger, shown) => <HoverCard open at="bottom-start"><HoverCard.Trigger><Text ref={trigger}>trigger</Text></HoverCard.Trigger><HoverCard.Panel><View ref={shown}><Text>shown</Text></View></HoverCard.Panel></HoverCard> },
+    Tooltip: { side: 'top', view: (trigger, shown) => <Tooltip open at="top-start" label={<View ref={shown}><Text>shown</Text></View>}><Text ref={trigger}>trigger</Text></Tooltip> },
+    Menu: { view: (trigger, shown) => <Menu open at="bottom-start"><Menu.Trigger><Text ref={trigger}>trigger</Text></Menu.Trigger><Menu.Panel><View ref={shown}><Text>shown</Text></View></Menu.Panel></Menu> },
+    // As wide as the field, and as the field is in its panel where the scene shows it smaller: centered on it.
+    Select: { side: 'middle', view: (trigger, shown) => <View ref={trigger} style={{ self: 'start', width: 120 }}><Select defaultOpen check={false} data={['one']} renderOption={() => <View ref={shown} style={{ grow: 1 }}><Text>shown</Text></View>} /></View> },
+    ContextMenu: {
+      side: 'point',
+      view: (trigger, shown) => <ContextMenu menu={<View ref={shown}><Text>shown</Text></View>}><Text ref={trigger}>trigger</Text></ContextMenu>,
+      opens: (three, x, y) => void three.input('pointerdown', x, y, { button: 2, buttons: 2 }),
+    },
+    'Tooltip.Follow': {
+      side: 'point',
+      view: (trigger, shown) => <Tooltip.Follow label={<View ref={shown}><Text>shown</Text></View>}><Text ref={trigger}>trigger</Text></Tooltip.Follow>,
+      opens: (three, x, y) => void three.input('pointermove', x, y),
+    },
+    'the text menu': { side: 'point', view: trigger => <Text ref={trigger}>trigger</Text>, opens: (three, x, y) => void three.input('pointerdown', x, y, { button: 2, buttons: 2 }) },
+    'the field menu': { side: 'point', view: trigger => <View ref={trigger} style={{ self: 'start', width: 120 }}><TextInput defaultValue="text" editMenu="app" /></View>, opens: (three, x, y) => void three.input('pointerdown', x, y, { button: 2, buttons: 2 }) },
+  };
+  /** Where a box of a panel shows on the canvas, by three.js's own matrices. @param {any} three @param {any} node */
+  const onCanvas = (three, node) => {
+    const surface = node.getRootNode();
+    const r = node.getBoundingClientRect();
+    three.scene.updateMatrixWorld();
+    three.camera.updateMatrixWorld();
+    const points = [[r.left, r.top], [r.right, r.top], [r.left, r.bottom], [r.right, r.bottom]].map(([x, y]) => {
+      const p = surface.mesh.localToWorld(new THREE.Vector3(x / surface.width - 0.5, 0.5 - y / surface.height, 0)).project(three.camera);
+      return [((p.x + 1) / 2) * size.width, ((1 - p.y) / 2) * size.height];
+    });
+    const [xs, ys] = [points.map(p => p[0]), points.map(p => p[1])];
+    return { left: Math.min(...xs), top: Math.min(...ys), right: Math.max(...xs), bottom: Math.max(...ys) };
+  };
+
+  it('stands at it as the panel shows on the canvas, and goes with the panel as it moves', t => {
+    /** @type {string[]} */
+    const wrong = [];
+    for (const [what, { view, opens, side }] of Object.entries(AGAINST)) {
+      const window = new Window();
+      /** @type {any} */
+      let root = null;
+      disposeAfter(t, () => (root !== null && $dispose(root), closeWindow(window)));
+      const target = window.document.createElement('div');
+      window.document.body.appendChild(target);
+      const three = /** @type {any} */ ($three(THREE, { font, ...size, schedule: false, renderer: { render: () => {}, setSize: () => {}, dispose: () => {} } }));
+      const clock = manualClock();
+      const theme = { ...BASE_THEME, control: { ...BASE_THEME.control, textMenu: 'text' } };
+      /** @type {any} */
+      let trigger = null;
+      /** @type {any} */
+      let shown = null;
+      /** @type {any} */
+      let group = null;
+      root = Root({
+        id: 'against',
+        target,
+        renderer: three,
+        children: () => (
+          <Clock value={clock}>
+            <Rui theme={/** @type {any} */ (theme)}>
+              <group ref={(/** @type {any} */ g) => (group = g)} position={[0.8, 0.6, 0]} rotation={[0, 0.4, 0]}>
+                <View style={{ width: 200, height: 100, padding: 20 }}>{view((/** @type {any} */ n) => (trigger = n), (/** @type {any} */ n) => (shown = n))}</View>
+              </group>
+            </Rui>
+          </Clock>
+        ),
+      });
+      const settle = () => {
+        for (let i = 0; i < 4; i++) {
+          three.present();
+          three.frame();
+          clock.advance(200);
+        }
+      };
+      settle();
+      /** @type {[number, number] | null} */
+      let point = null;
+      if (opens !== undefined) {
+        const b = onCanvas(three, trigger);
+        point = [(b.left + b.right) / 2, (b.top + b.bottom) / 2];
+        opens(three, ...point);
+        settle();
+      }
+      /** The corner of what is shown nearest its trigger, and where it should be about. @param {string} when */
+      const check = when => {
+        // The menus of rui's own: by their first item's text.
+        const text = three.overlay?.commands().find((/** @type {any[]} */ c) => c[0] === 'text');
+        const own = shown?.getBoundingClientRect() ?? null;
+        const at = own !== null ? [own.left, side === 'top' ? own.bottom : own.top] : text === undefined ? null : [text[2], text[3]];
+        const b = onCanvas(three, trigger);
+        const to = side === 'point' ? /** @type {number[]} */ (point) : side === 'top' ? [b.left, b.top] : [b.left, b.bottom];
+        // A panel's offset, border and padding, and a text's baseline, between them.
+        if (side === 'middle' && own !== null) {
+          const off = (own.left + own.right - b.left - b.right) / 2;
+          if (Math.abs(off) > 12 || own.width < 80) wrong.push(`${what}, ${when}: ${Math.round(off)} off its middle, ${Math.round(own.width)} wide`);
+          to[0] = own.left;
+        }
+        const [dx, dy] = at === null ? [NaN, NaN] : [at[0] - to[0], (at[1] - to[1]) * (side === 'top' ? -1 : 1)];
+        if (!(dx >= -2 && dx <= 34 && dy >= 0 && dy <= 34)) wrong.push(`${what}, ${when}: ${Math.round(dx)}, ${Math.round(dy)} off`);
+      };
+      check('as it opens');
+      if (side === 'point') continue;
+      group.position.x -= 0.5;
+      three.dirty = true;
+      three.frame();
+      three.present();
+      check('its panel moved');
+      three.camera.position.set(0.3, -0.4, 6);
+      three.dirty = true;
+      three.frame();
+      three.present();
+      check('the camera moved');
+    }
+    assert.deepEqual(wrong, []);
   });
 });
 

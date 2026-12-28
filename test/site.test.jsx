@@ -597,6 +597,37 @@ describe('what opens over the page, on three.js', () => {
           assert.equal(a.x < b.x ? 'ltr' : 'rtl', dir, `${what}, ${where}`);
         }
   });
+
+  it('is painted where it is on Skia, over a page shorter and one taller than the canvas', t => {
+    const size = { width: 480, height: 360 };
+    /** The texts painted once the motions have run, each with its place. @param {any} surface @param {any} clock @param {() => any[][]} commands */
+    const painted = (surface, clock, commands) => {
+      for (let i = 0; i < 4; i++) {
+        surface.present();
+        clock.advance(200);
+      }
+      return commands().filter(c => c[0] === 'text').map(c => `${c[1]} ${Math.round(c[2])},${Math.round(c[3])}`);
+    };
+    for (const [what, over] of Object.entries(OVER))
+      for (const height of [40, 900])
+        for (const dir of /** @type {const} */ (['ltr', 'rtl'])) {
+          /** @param {any} clock */
+          const app = clock => () => <Clock value={clock}><Rui><View dir={dir} style={{ height }}>{over(() => <Text>shown</Text>)}</View></Rui></Clock>;
+          const window = new Window();
+          /** @type {any} */
+          let root = null;
+          disposeAfter(t, () => (root !== null && $dispose(root), closeWindow(window)));
+          const target = window.document.createElement('div');
+          window.document.body.appendChild(target);
+          const three = /** @type {any} */ ($three(THREE, { font, ...size, renderer: { render: () => {}, setSize: () => {}, dispose: () => {} } }));
+          const [clock, other] = [manualClock(), manualClock()];
+          root = Root({ id: 'over', target, renderer: three, children: app(clock) });
+          const skia = onSkia(app(other), { ...size, t });
+          const expected = painted(skia.skia, other, skia.commands);
+          assert.ok(expected.some(line => line.startsWith('shown ')), `${what}, a page ${height} high, ${dir}: painted on Skia`);
+          assert.deepEqual(painted(three, clock, () => three.overlay.commands()), expected, `${what}, a page ${height} high, ${dir}`);
+        }
+  });
 });
 
 describe('the shell on a phone', () => {

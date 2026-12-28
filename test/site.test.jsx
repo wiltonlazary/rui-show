@@ -13,8 +13,11 @@ import { fileURLToPath } from 'node:url';
 import { Window } from 'happy-dom';
 import * as THREE from 'three';
 import { $three } from 'ren-three';
-import { $signal, $read, $write, $roots, $active, $dispose, $settle, Root } from 'ren-core';
-import { BASE_THEME, Clock, manualClock, Rui, Button } from 'rui-core';
+import { $signal, $read, $write, $roots, $active, $dispose, $settle, Root, View } from 'ren-core';
+import { BASE_THEME, Clock, manualClock, Rui, Button, Text, Popover, HoverCard, Tooltip, Menu, Modal, Drawer, Dialog, ActionBar, Floater, Pin } from 'rui-core';
+import { Window as Pane } from 'rui-core/more';
+import { Notifications } from 'rui-core/notifications';
+import { LoadBar } from 'rui-core/load-bar';
 import { App, pages, find, matches, ranked, PHONE } from '../src/app.jsx';
 import { dataOf } from '../src/page.jsx';
 import { pages as registry } from '../src/pages/index.generated.js';
@@ -541,6 +544,58 @@ describe('a three.js panel', () => {
     let box = null;
     three.scene.traverse((/** @type {any} */ o) => void (o.geometry?.type === 'BoxGeometry' && (box = o.geometry)));
     assert.ok(box.parameters.height >= 2.32 + 0.16 - 1e-9, `the frame follows: ${box.parameters.height}`);
+  });
+});
+
+describe('what opens over the page, on three.js', () => {
+  /** Each as it is given its content. @type {Record<string, (content: () => any) => any>} */
+  const OVER = {
+    Popover: c => <Popover defaultOpen><Popover.Trigger><Button>open</Button></Popover.Trigger><Popover.Panel>{c()}</Popover.Panel></Popover>,
+    'a Popover in place': c => <Popover defaultOpen portal={false}><Popover.Trigger><Button>open</Button></Popover.Trigger><Popover.Panel>{c()}</Popover.Panel></Popover>,
+    HoverCard: c => <HoverCard open><HoverCard.Trigger><Text>open</Text></HoverCard.Trigger><HoverCard.Panel>{c()}</HoverCard.Panel></HoverCard>,
+    Tooltip: c => <Tooltip open label={c()}><Text>open</Text></Tooltip>,
+    Menu: c => <Menu open><Menu.Trigger><Button>open</Button></Menu.Trigger><Menu.Panel>{c()}</Menu.Panel></Menu>,
+    Modal: c => <Modal defaultOpen title="title">{c()}</Modal>,
+    Drawer: c => <Drawer defaultOpen title="title">{c()}</Drawer>,
+    Dialog: c => <Dialog defaultOpen>{c()}</Dialog>,
+    ActionBar: c => <ActionBar open>{c()}</ActionBar>,
+    Pin: c => <Pin>{c()}</Pin>,
+    Floater: c => <Floater>{c()}</Floater>,
+    Window: c => <Pane portal title="title">{c()}</Pane>,
+    'LoadBar, around it': c => <LoadBar>{c()}</LoadBar>,
+    'Notifications, around it': c => <Notifications>{c()}</Notifications>,
+  };
+
+  it('shows in the overlay and from a panel of the scene, in the dir it is opened under', t => {
+    for (const [what, over] of Object.entries(OVER))
+      for (const where of ['the overlay', 'a panel'])
+        for (const dir of /** @type {const} */ (['ltr', 'rtl'])) {
+          const window = new Window();
+          /** @type {any} */
+          let root = null;
+          disposeAfter(t, () => (root !== null && $dispose(root), closeWindow(window)));
+          const target = window.document.createElement('div');
+          window.document.body.appendChild(target);
+          const three = $three(THREE, { font, width: 480, height: 360, renderer: { render: () => {}, setSize: () => {}, dispose: () => {} } });
+          const clock = manualClock();
+          /** Two boxes of a row in it. @type {any[]} */
+          const [first, last] = [[], []];
+          const row = () => (
+            <View style={{ direction: 'row' }}>
+              <View ref={(/** @type {any} */ n) => void first.push(n)} style={{ width: 10, height: 10 }} />
+              <View ref={(/** @type {any} */ n) => void last.push(n)} style={{ width: 10, height: 10 }} />
+            </View>
+          );
+          const app = () => <Clock value={clock}><Rui><View dir={dir} style={{ width: 400, height: 300 }}>{over(row)}</View></Rui></Clock>;
+          root = Root({ id: 'over', target, renderer: three, children: where === 'the overlay' ? app : () => <group>{app()}</group> });
+          for (let i = 0; i < 4; i++) {
+            three.present();
+            clock.advance(200);
+          }
+          const [a, b] = [first, last].map(n => n.at(-1).getBoundingClientRect());
+          assert.ok(a.width === 10 && b.width === 10, `${what}, ${where}, ${dir}: shown`);
+          assert.equal(a.x < b.x ? 'ltr' : 'rtl', dir, `${what}, ${where}`);
+        }
   });
 });
 

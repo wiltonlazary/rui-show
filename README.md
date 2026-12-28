@@ -208,7 +208,9 @@ Chrome under `ulimit -v`.
   once no button is held; the theme controls restyle the demos on the DOM
   and on Skia; every demo shows the same text on the DOM and on Skia
   (rui-core's parity approach, `test/harness.jsx`); the interactive demos
-  answer the same presses and animate the same on the Clock; the shell on a
+  answer the same presses and animate the same on the Clock; what opens over
+  the page shows on three.js, in the overlay and from a panel, in the `dir`
+  it is opened under; the shell on a
   phone (below the theme's `md` breakpoint) opens the pages, search and
   colors in a Drawer from its NavToggle and closes it on the page chosen, and a
   wide screen keeps the sidebar and the header search.

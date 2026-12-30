@@ -11,7 +11,7 @@ export default {
   id: 'time-picker',
   group: 'time',
   title: 'TimePicker',
-  description: 'A time picked in segments (rui-core/dates): each segment is a control that the arrows step, digits type and Backspace clears (an empty one reads ··); ArrowLeft and ArrowRight move between them, A and P set AM and PM. `panel` adds columns of hours, minutes and seconds, and `presets`. The panel is a Popover below the field’s start: Escape or a press outside closes it. The segments sit in a `group` named by the Field’s label.',
+  description: 'A time picked in segments (rui-core/dates): each segment is a control that the arrows step, digits type and Backspace clears (an empty one reads ··); ArrowLeft and ArrowRight move between them, A and P set AM and PM. `panel` adds columns of hours, minutes and seconds, each scrolled to the time and following it, and `presets`. The panel is a Popover below the field’s start: Escape or a press outside closes it. The segments sit in a `group` named by the Field’s label.',
   props: [
     { name: 'value / defaultValue / onChange', type: "string ('HH:mm:ss' or 'HH:mm')", description: 'The time; `\'\'` while a segment is empty.' },
     { name: 'format', type: "'24h' | '12h'", default: "'24h'", description: 'The hours shown.' },

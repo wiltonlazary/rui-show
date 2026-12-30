@@ -402,6 +402,36 @@ async function longList() {
   }
   return 'in sight: ' + said.join(', ');
 }
+// The TimePicker page's panel on the DOM: each column opens with the time in sight, and follows the arrows, both ways and
+// around, the page behind not scrolled.
+async function timeColumns() {
+  await visit('time-picker', 'dom');
+  const name = 'hours';
+  const all = '[data-page="time-picker"] [data-ren-root^="dom-"] ';
+  const segment = await wait(() => [...document.querySelectorAll(all + '[role="spinbutton"][aria-label="' + name + '"]')].find(s => s.textContent === '10'), 20000, 'the TimePicker at 10:30');
+  segment.scrollIntoView({ block: 'center' });
+  segment.focus();
+  segment.click();
+  const column = await wait(() => document.querySelector('[role="listbox"][aria-label="' + name + '"]'), 5000, 'its panel');
+  const seen = () => {
+    const [a, b] = [column.querySelector('[aria-label="' + name + ' ' + segment.textContent + '"]').getBoundingClientRect(), column.getBoundingClientRect()];
+    return a.height > 0 && a.top >= b.top - 0.5 && a.bottom <= b.bottom + 0.5;
+  };
+  if (column.scrollHeight <= column.clientHeight) throw new Error('the whole column fits: nothing to scroll');
+  await wait(seen, 5000, 'the time in sight as the panel opens');
+  const place = segment.getBoundingClientRect().top;
+  const count = column.querySelectorAll('[role="option"]').length;
+  for (const [key, times] of [['ArrowDown', count - 1], ['ArrowUp', count]])
+    for (let i = 0; i < times; i++) {
+      const was = segment.textContent;
+      segment.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+      await wait(() => segment.textContent !== was && seen(), 5000, key + ' ' + (i + 1) + ' from ' + was + ' to show its option');
+    }
+  if (Math.abs(segment.getBoundingClientRect().top - place) > 0.5) throw new Error('the page scrolled behind: the field from ' + place + ' to ' + segment.getBoundingClientRect().top);
+  segment.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+  await wait(() => !column.isConnected, 20000, 'the panel to close');
+  return 'in sight: ' + count + ' ' + name;
+}
 // What took the pointer from a drag: a native drag (not canceled) or a pointercancel.
 const taken = [];
 document.addEventListener('dragstart', e => e.defaultPrevented || taken.push('a native drag of ' + (e.target.localName ?? 'text')));
@@ -539,7 +569,7 @@ async function skipped() {
   if (main.getAttribute('tabindex') !== '-1') throw new Error('the main region is in the Tab order: tabindex ' + main.getAttribute('tabindex'));
   return 'the main region focused, out of the Tab order';
 }
-return { wait, visit, theme, data, alike, shaped, phone, drawer, opened, longMenu, longList, aim, still, dragged, point, menued, printed, props, skipLink, skipFocused, skipped };
+return { wait, visit, theme, data, alike, shaped, phone, drawer, opened, longMenu, longList, timeColumns, aim, still, dragged, point, menued, printed, props, skipLink, skipFocused, skipped };
 })();
 `;
 
@@ -781,6 +811,7 @@ try {
         await run('long lists', 'ruiCheck.longList()');
         await cdp.send('Emulation.clearDeviceMetricsOverride');
       }
+      if (pages.includes('time-picker') && renderers.includes('dom')) await run('time columns', 'ruiCheck.timeColumns()');
       // As a phone: every page on the DOM, one on each canvas renderer, and the Drawer.
       await cdp.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
       await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });

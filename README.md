@@ -235,7 +235,8 @@ Chrome under `ulimit -v`.
   scrolled (a focus taken while it slides in moves no box behind it), and the
   Menu page's long menu stays within the window on the DOM, End and Home
   bringing its last and first items into sight, and the Select page's long
-  lists open on their value and scroll with the arrows; then, as
+  lists open on their value and scroll with the arrows, as the TimePicker
+  page's hours do; then, as
   a phone (390 x 844, touch, loaded again), every page on the DOM and one
   on each canvas renderer fit its width (no sideways scroll of the page or
   its content, canvases made at their size) and the Drawer opens, takes a

@@ -22,13 +22,17 @@ import {
   ExitIcon,
   ShieldIcon,
   SettingsIcon,
+  PlayIcon,
+  StopIcon,
+  AddIcon,
+  DownloadIcon,
   IconButton,
   Row,
   Stack,
   Text,
 } from 'rui-core';
 
-const ICONS = { CloseIcon, CheckIcon, ChevronIcon, BackIcon, ForwardIcon, DotsIcon, CopyIcon, ShareIcon, CameraIcon, TagIcon, TrashIcon, EditIcon, EyeIcon, ImageIcon, BanIcon, UndoIcon, MergeIcon, MailIcon, ExitIcon, ShieldIcon, SettingsIcon };
+const ICONS = { CloseIcon, CheckIcon, ChevronIcon, BackIcon, ForwardIcon, DotsIcon, CopyIcon, ShareIcon, CameraIcon, TagIcon, TrashIcon, EditIcon, EyeIcon, ImageIcon, BanIcon, UndoIcon, MergeIcon, MailIcon, ExitIcon, ShieldIcon, SettingsIcon, PlayIcon, StopIcon, AddIcon, DownloadIcon };
 
 /** @type {import('../site.js').PageRecord} */
 export default {
@@ -49,7 +53,7 @@ export default {
     {
       title: 'Every icon',
       code: `
-const ICONS = { CloseIcon, CheckIcon, ChevronIcon, BackIcon, ForwardIcon, DotsIcon, CopyIcon, ShareIcon, CameraIcon, TagIcon, TrashIcon, EditIcon, EyeIcon, ImageIcon, BanIcon, UndoIcon, MergeIcon, MailIcon, ExitIcon, ShieldIcon, SettingsIcon };
+const ICONS = { CloseIcon, CheckIcon, ChevronIcon, BackIcon, ForwardIcon, DotsIcon, CopyIcon, ShareIcon, CameraIcon, TagIcon, TrashIcon, EditIcon, EyeIcon, ImageIcon, BanIcon, UndoIcon, MergeIcon, MailIcon, ExitIcon, ShieldIcon, SettingsIcon, PlayIcon, StopIcon, AddIcon, DownloadIcon };
 
 function Demo() {
   return (

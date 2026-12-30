@@ -6,6 +6,8 @@ import { $signal, $read, $write } from 'rrx-core';
 import { $active } from 'ren-core';
 import { Menu, Button, Row, Key, Stack, Text } from 'rui-core';
 
+const ZONES = Array.from({ length: 25 }, (_, i) => `UTC${i < 12 ? '−' : '+'}${String(Math.abs(i - 12)).padStart(2, '0')}:00`);
+
 /** @type {import('../site.js').PageRecord} */
 export default {
   id: 'menu',
@@ -30,7 +32,7 @@ export default {
     { name: 'Menu.RadioItem', type: '{ value, check, sticky, … }', description: 'An item choosing its `Menu.RadioGroup`’s value (`value`/`onChange`, or `defaultValue`): a dot at its start while chosen. Keeps the menu open by default.' },
     { name: 'Menu.Label', type: '{ children }', description: 'A section’s title: small, quiet and strong (weight 600).' },
     { name: 'Menu.Divider', type: '{}', description: 'A line between sections.' },
-    { name: 'Menu.Trigger / Menu.Panel', type: 'Popover.Trigger / Popover.Panel', description: 'The trigger and the list (padded 6, its items 6 × 12); the trigger’s button says `aria-haspopup="menu"` and `aria-expanded` while the menu is open.' },
+    { name: 'Menu.Trigger / Menu.Panel', type: 'Popover.Trigger / Popover.Panel', description: 'The trigger and the list (padded 6, its items 6 × 12), named by its `aria-label`; a list longer than the room on its side of the trigger (or than its `maxHeight`) scrolls, and the keys bring the item they reach into sight; the trigger’s button says `aria-haspopup="menu"` and `aria-expanded` while the menu is open.' },
   ],
   demos: [
     {
@@ -140,6 +142,49 @@ function Demo() {
         );
       },
       height: 120,
+    },
+    {
+      title: 'A long menu, named',
+      code: `
+const ZONES = Array.from({ length: 25 }, (_, i) => \`UTC\${i < 12 ? '−' : '+'}\${String(Math.abs(i - 12)).padStart(2, '0')}:00\`);
+
+function Demo() {
+  const chosen = $signal($active(), 'none yet');
+  return (
+    <Row gap="md" align="start">
+      <Menu width={220} at="bottom-start">
+        <Menu.Trigger>
+          <Button variant="neutral">Time zone</Button>
+        </Menu.Trigger>
+        <Menu.Panel aria-label="Time zones">
+          {ZONES.map(zone => <Menu.Item onPress={() => $write(chosen, zone)}>{zone}</Menu.Item>)}
+        </Menu.Panel>
+      </Menu>
+      <Text size="sm" fg="quiet">{() => \`zone: \${$read(chosen)}\`}</Text>
+    </Row>
+  );
+}`,
+      view: () => {
+        const chosen = $signal($active(), 'none yet');
+        return (
+          <Row gap="md" align="start">
+            <Menu width={220} at="bottom-start">
+              <Menu.Trigger>
+                <Button variant="neutral">Time zone</Button>
+              </Menu.Trigger>
+              <Menu.Panel aria-label="Time zones">
+                {ZONES.map(zone => (
+                  <Menu.Item onPress={() => $write(chosen, zone)}>{zone}</Menu.Item>
+                ))}
+              </Menu.Panel>
+            </Menu>
+            <Text size="sm" fg="quiet">
+              {() => `zone: ${$read(chosen)}`}
+            </Text>
+          </Row>
+        );
+      },
+      height: 280,
     },
     {
       title: 'Branches inside branches',

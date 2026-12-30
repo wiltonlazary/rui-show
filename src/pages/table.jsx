@@ -40,7 +40,7 @@ export default {
     { name: 'sticky', type: 'boolean', default: 'false', description: 'In a Table.Scroll, the Head stays at its top (on the raised layer).' },
     { name: 'stickyOffset', type: 'number', default: '0', description: 'Pixels between the sticky header and the container’s top.' },
     { name: 'fixed', type: 'boolean', default: 'false', description: 'Equal columns; otherwise columns are sized by their content.' },
-    { name: 'Table.Scroll', type: 'component', description: 'A Scroll around the table: `maxHeight` bounds it, `minWidth` keeps the table from narrowing.' },
+    { name: 'Table.Scroll', type: 'component', description: 'A Scroll around the table, as high as it (and its bar across): `maxHeight` bounds it, `minWidth` keeps the table from narrowing.' },
     { name: 'Table.Heading / Table.Cell', type: 'component', description: 'Header and data cells: text or content; a number `w` (pixels) sizes its column (at least `w` wide, sharing any room left; the cell stretches across it), and a string `w` (\'50%\') is the cell’s own width, as any box’s; `span` spans columns (a spanning cell’s `w` is its least width).' },
   ],
   demos: [

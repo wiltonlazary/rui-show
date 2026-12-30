@@ -232,7 +232,9 @@ Chrome under `ulimit -v`.
   Skia (demos, canvases and code), and the keyboard's Tab reaches the skip
   link first and its Enter focuses the main region, and each Drawer of the
   Drawer page opens on the DOM with the focus inside it and nothing
-  scrolled (a focus taken while it slides in moves no box behind it); then, as
+  scrolled (a focus taken while it slides in moves no box behind it), and the
+  Menu page's long menu stays within the window on the DOM, End and Home
+  bringing its last and first items into sight; then, as
   a phone (390 x 844, touch, loaded again), every page on the DOM and one
   on each canvas renderer fit its width (no sideways scroll of the page or
   its content, canvases made at their size) and the Drawer opens, takes a

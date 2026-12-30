@@ -13,7 +13,8 @@
 // pages in a Drawer that choosing one closes. The keyboard's Tab reaches the
 // skip link first and its Enter focuses the main region. Each Drawer of the
 // Drawer page opens on the DOM with the focus inside it and nothing
-// scrolled. Real drags on the DOM, as a
+// scrolled. The Menu page's long menu stays within the window on the DOM, and
+// End and Home bring its last and first items into sight. Real drags on the DOM, as a
 // hand makes them (CDP input): a mouse swipe over a Carousel's image moves
 // it (no native image drag takes the pointer), a mouse drag of a Sortable's
 // handle moves its item (one change told, no text selected, the focus on the
@@ -322,6 +323,35 @@ async function opened() {
   }
   return openers.length + ' drawers opened, nothing scrolled';
 }
+// The Menu page's long menu on the DOM: within the window, its last item brought into sight by End and its first by
+// Home, nothing behind it scrolled.
+async function longMenu() {
+  await visit('menu', 'dom');
+  const opener = await wait(() => [...document.querySelectorAll('[data-page="menu"] [data-ren-root^="dom-"] [data-ren="Action"]')].find(b => b.textContent === 'Time zone'), 20000, 'the long menu demo');
+  opener.scrollIntoView({ block: 'center' });
+  opener.focus();
+  const key = name => document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true }));
+  key('ArrowDown');
+  const menu = await wait(() => document.querySelector('[role="menu"][aria-label="Time zones"]'), 20000, 'the menu, by its name');
+  const items = () => [...menu.querySelectorAll('[role="menuitem"]')];
+  await wait(() => document.activeElement === items()[0], 20000, 'the focus on its first item');
+  const page = [...document.querySelectorAll('*')].filter(el => !menu.contains(el)).map(el => [el, el.scrollTop]);
+  const within = (a, b) => a.top >= b.top - 0.5 && a.bottom <= b.bottom + 0.5;
+  const seen = item => within(item.getBoundingClientRect(), menu.getBoundingClientRect());
+  await wait(() => within(menu.getBoundingClientRect(), { top: 0, bottom: innerHeight }), 5000, 'the menu within the window');
+  if (seen(items().at(-1))) throw new Error('the whole menu fits: nothing to scroll');
+  for (const [name, at] of [['End', -1], ['Home', 0]]) {
+    key(name);
+    const item = items().at(at);
+    await wait(() => document.activeElement === item && seen(item), 5000, name + ' to show ' + item.textContent);
+  }
+  const moved = page.find(([el, top]) => el.scrollTop !== top);
+  if (moved !== undefined) throw new Error('the page scrolled behind it: ' + (moved[0].getAttribute('data-ren') ?? moved[0].localName));
+  const high = Math.round(menu.getBoundingClientRect().height);
+  key('Escape');
+  await wait(() => !menu.isConnected, 20000, 'the menu to close');
+  return 'within the window, ' + high + ' px high of ' + innerHeight;
+}
 // What took the pointer from a drag: a native drag (not canceled) or a pointercancel.
 const taken = [];
 document.addEventListener('dragstart', e => e.defaultPrevented || taken.push('a native drag of ' + (e.target.localName ?? 'text')));
@@ -459,7 +489,7 @@ async function skipped() {
   if (main.getAttribute('tabindex') !== '-1') throw new Error('the main region is in the Tab order: tabindex ' + main.getAttribute('tabindex'));
   return 'the main region focused, out of the Tab order';
 }
-return { wait, visit, theme, data, alike, shaped, phone, drawer, opened, aim, still, dragged, point, menued, printed, props, skipLink, skipFocused, skipped };
+return { wait, visit, theme, data, alike, shaped, phone, drawer, opened, longMenu, aim, still, dragged, point, menued, printed, props, skipLink, skipFocused, skipped };
 })();
 `;
 
@@ -692,6 +722,8 @@ try {
         }
       // A Drawer's opening on the DOM, its focus taken while it slides in: nothing behind it scrolls.
       if (pages.includes('drawer') && renderers.includes('dom')) await run('drawer opens still', 'ruiCheck.opened()');
+      // A menu longer than the window: it stays within it, and the keys bring its items into sight.
+      if (pages.includes('menu') && renderers.includes('dom')) await run('long menu', 'ruiCheck.longMenu()');
       // As a phone: every page on the DOM, one on each canvas renderer, and the Drawer.
       await cdp.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
       await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });

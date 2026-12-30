@@ -7,13 +7,15 @@ import { Select, Row, Stack, Text, SettingsIcon } from 'rui-core';
 
 const CITIES = ['Lisbon', 'Oslo', 'Kyoto', 'Quito'];
 const COUNTRIES = ['Argentina', 'Australia', 'Brazil', 'Canada', 'Chile', 'Germany', 'India', 'Japan', 'Kenya', 'Mexico', 'Norway', 'Portugal', 'South Africa', 'United Kingdom'];
+/** Every half hour of a day. */
+const TIMES = Array.from({ length: 48 }, (_, i) => `${String(Math.floor(i / 2)).padStart(2, '0')}:${i % 2 === 0 ? '00' : '30'}`);
 
 /** @type {import('../site.js').PageRecord} */
 export default {
   id: 'select',
   group: 'choices',
   title: 'Select',
-  description: 'One value from a list of options in a panel: data as strings, `{ value, label, disabled }` or groups `{ label, options }`, chosen by a press or the keyboard (the arrows, Enter; Escape closes). `searchable` turns the field into a search.',
+  description: 'One value from a list of options in a panel: data as strings, `{ value, label, disabled }` or groups `{ label, options }`, chosen by a press or the keyboard (the arrows, Enter; Escape closes). A list too long for its panel opens on the value and scrolls with the arrows. `searchable` turns the field into a search.',
   props: [
     { name: 'data', type: 'string[] | { value, label, disabled, action, icon }[] | { label, options }[]', description: 'The options, or groups of them. An option with `action: true` does something rather than stand for a value (a list’s “Manage…”): drawn apart, under a rule, as a soft button with its `icon`, and chosen as any option.' },
     { name: 'value', type: 'string | null | (() => string | null)', description: 'Controlled: the chosen value (with `onChange`).' },
@@ -77,6 +79,19 @@ function Demo() {
 }`,
       view: () => <Select w={300} label="Arrival city" placeholder="Start typing a city" data={CITIES} defaultValue="Kyoto" searchable clearable empty="No matches" />,
       height: 260,
+    },
+    {
+      title: 'A long list, walked by keyboard',
+      code: `
+const TIMES = Array.from({ length: 48 }, (_, i) => \`\${String(Math.floor(i / 2)).padStart(2, '0')}:\${i % 2 === 0 ? '00' : '30'}\`);
+
+function Demo() {
+  return (
+    <Select w={300} label="Meeting time" data={TIMES} defaultValue="18:00" />
+  );
+}`,
+      view: () => <Select w={300} label="Meeting time" data={TIMES} defaultValue="18:00" />,
+      height: 380,
     },
     {
       title: 'Groups, disabled options and the check at the start',

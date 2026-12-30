@@ -14,7 +14,9 @@
 // skip link first and its Enter focuses the main region. Each Drawer of the
 // Drawer page opens on the DOM with the focus inside it and nothing
 // scrolled. The Menu page's long menu stays within the window on the DOM, and
-// End and Home bring its last and first items into sight. Real drags on the DOM, as a
+// End and Home bring its last and first items into sight. The Select page's
+// long lists open on their value and keep the option the arrows reach in
+// sight. Real drags on the DOM, as a
 // hand makes them (CDP input): a mouse swipe over a Carousel's image moves
 // it (no native image drag takes the pointer), a mouse drag of a Sortable's
 // handle moves its item (one change told, no text selected, the focus on the
@@ -352,6 +354,50 @@ async function longMenu() {
   await wait(() => !menu.isConnected, 20000, 'the menu to close');
   return 'within the window, ' + high + ' px high of ' + innerHeight;
 }
+// The Select page's long lists on the DOM, by keyboard: the value in sight as its list opens (in a panel, and in a
+// lightbox that grows as it opens), each option the arrows reach in sight, the page behind not scrolled.
+async function longList() {
+  await visit('select', 'dom');
+  const said = [];
+  for (const value of ['18:00', 'United Kingdom']) {
+    const field = await wait(() => [...document.querySelectorAll('[data-page="select"] [data-ren-root^="dom-"] [role="combobox"]')].find(b => b.textContent === value), 20000, 'the Select on ' + value);
+    field.scrollIntoView({ block: 'center' });
+    field.focus();
+    const key = name => field.dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true }));
+    const active = () => document.getElementById(field.getAttribute('aria-activedescendant') ?? '');
+    const list = () => active()?.closest('[data-ren="Scroll"]');
+    const seen = () => {
+      const [a, b] = [active().getBoundingClientRect(), list().getBoundingClientRect()];
+      return a.height > 0 && a.top >= b.top - 0.5 && a.bottom <= b.bottom + 0.5;
+    };
+    const page = [...document.querySelectorAll('*')].map(el => [el, el.scrollTop]);
+    key('ArrowDown');
+    await wait(() => active()?.textContent === value && seen(), 5000, value + ' in sight in the list opened');
+    // Its opening's motion over: opaque all the way up, its box where the frame before had it.
+    let was = '';
+    await wait(() => {
+      const [last, b] = [was, list().getBoundingClientRect()];
+      was = [b.top, b.width, b.height].join(' ');
+      for (let el = list(); el !== null; el = el.parentElement) if (getComputedStyle(el).opacity !== '1') return false;
+      return was === last;
+    }, 5000, 'the list to be still');
+    if (!seen()) throw new Error(value + ' out of sight once open');
+    if (list().scrollTop === 0) throw new Error('the whole list fits: nothing to scroll');
+    const count = list().querySelectorAll('[role="option"]').length;
+    for (const [name, times] of [['ArrowUp', count - 1], ['ArrowDown', count]])
+      for (let i = 0; i < times; i++) {
+        key(name);
+        await wait(seen, 5000, name + ' ' + (i + 1) + ' from ' + value + ' to show its option');
+      }
+    const moved = page.find(([el, top]) => el.scrollTop !== top);
+    if (moved !== undefined) throw new Error('the page scrolled behind it: ' + (moved[0].getAttribute('data-ren') ?? moved[0].localName));
+    said.push(value + ' of ' + count);
+    const box = list();
+    key('Escape');
+    await wait(() => !box.isConnected, 20000, 'the list to close');
+  }
+  return 'in sight: ' + said.join(', ');
+}
 // What took the pointer from a drag: a native drag (not canceled) or a pointercancel.
 const taken = [];
 document.addEventListener('dragstart', e => e.defaultPrevented || taken.push('a native drag of ' + (e.target.localName ?? 'text')));
@@ -489,7 +535,7 @@ async function skipped() {
   if (main.getAttribute('tabindex') !== '-1') throw new Error('the main region is in the Tab order: tabindex ' + main.getAttribute('tabindex'));
   return 'the main region focused, out of the Tab order';
 }
-return { wait, visit, theme, data, alike, shaped, phone, drawer, opened, longMenu, aim, still, dragged, point, menued, printed, props, skipLink, skipFocused, skipped };
+return { wait, visit, theme, data, alike, shaped, phone, drawer, opened, longMenu, longList, aim, still, dragged, point, menued, printed, props, skipLink, skipFocused, skipped };
 })();
 `;
 
@@ -724,6 +770,13 @@ try {
       if (pages.includes('drawer') && renderers.includes('dom')) await run('drawer opens still', 'ruiCheck.opened()');
       // A menu longer than the window: it stays within it, and the keys bring its items into sight.
       if (pages.includes('menu') && renderers.includes('dom')) await run('long menu', 'ruiCheck.longMenu()');
+      // Lists longer than their panel, walked from their field: the option the keyboard is on stays in sight.
+      // In a low window, where a lightbox's list scrolls too.
+      if (pages.includes('select') && renderers.includes('dom')) {
+        await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 560, deviceScaleFactor: 1, mobile: false });
+        await run('long lists', 'ruiCheck.longList()');
+        await cdp.send('Emulation.clearDeviceMetricsOverride');
+      }
       // As a phone: every page on the DOM, one on each canvas renderer, and the Drawer.
       await cdp.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
       await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });

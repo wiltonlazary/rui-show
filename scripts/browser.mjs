@@ -370,7 +370,10 @@ async function longList() {
       const [a, b] = [active().getBoundingClientRect(), list().getBoundingClientRect()];
       return a.height > 0 && a.top >= b.top - 0.5 && a.bottom <= b.bottom + 0.5;
     };
-    const page = [...document.querySelectorAll('*')].map(el => [el, el.scrollTop]);
+    // Where the page is: the field's place in the window (a code block over it that takes its bar's room moves the
+    // page's offset, not what is seen), and the offset of every box beside it.
+    const place = field.getBoundingClientRect().top;
+    const page = [...document.querySelectorAll('*')].filter(el => !el.contains(field)).map(el => [el, el.scrollTop]);
     key('ArrowDown');
     await wait(() => active()?.textContent === value && seen(), 5000, value + ' in sight in the list opened');
     // Its opening's motion over: opaque all the way up, its box where the frame before had it.
@@ -389,8 +392,9 @@ async function longList() {
         key(name);
         await wait(seen, 5000, name + ' ' + (i + 1) + ' from ' + value + ' to show its option');
       }
+    if (Math.abs(field.getBoundingClientRect().top - place) > 0.5) throw new Error('the page scrolled behind ' + value + ': its field from ' + place + ' to ' + field.getBoundingClientRect().top);
     const moved = page.find(([el, top]) => el.scrollTop !== top);
-    if (moved !== undefined) throw new Error('the page scrolled behind it: ' + (moved[0].getAttribute('data-ren') ?? moved[0].localName));
+    if (moved !== undefined) throw new Error('a box scrolled behind ' + value + ': ' + (moved[0].getAttribute('data-ren') ?? moved[0].localName) + ' from ' + moved[1] + ' to ' + moved[0].scrollTop + (moved[0].isConnected ? '' : ', gone from the page') + ': ' + moved[0].textContent.slice(0, 40));
     said.push(value + ' of ' + count);
     const box = list();
     key('Escape');

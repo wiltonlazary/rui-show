@@ -18,7 +18,7 @@ export default {
     { name: 'onDragStart / onDragEnd', type: '() => void', description: 'Called when a drag starts and ends.' },
     { name: 'draggable', type: 'boolean', default: 'true', description: 'Whether it can be dragged.' },
     { name: 'axis', type: "'x' | 'y'", description: 'Drags along one axis only.' },
-    { name: 'contained', type: 'boolean', default: 'true', description: 'Keeps it (and its size) inside the viewport; where the viewport cannot be measured (a worker) nothing is constrained.' },
+    { name: 'contained', type: 'boolean', default: 'true', description: 'Keeps it (and its size) inside the viewport.' },
     { name: 'margin', type: 'number', default: '0', description: 'Its least distance from the viewport’s edges while contained.' },
     { name: 'defaultSize', type: '{ width, height }', description: 'Its size to start with, in pixels (unset: the content’s own).' },
     { name: 'size', type: '{ width, height } | (() => { width, height })', description: 'Its size, held by you (with `onSizeChange`).' },

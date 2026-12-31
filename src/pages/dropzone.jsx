@@ -117,7 +117,7 @@ export default {
   id: 'dropzone',
   group: 'entry',
   title: 'Dropzone',
-  description: 'A zone that takes files (rui-core/dropzone): dropped on it (the primitives’ `onDrop`) or picked from the platform’s file dialog on a press, checked by type, size and count. The drag states (Dropzone.Show `when` idle, valid or invalid) come from the primitives’ portable drag (`onDragEnter`, `onDragLeave`: the files’ count and MIME types), on the DOM and on the canvases alike; only a root in a worker hears no drag, and its zone stays idle until the drop.',
+  description: 'A zone that takes files (rui-core/dropzone): dropped on it (the primitives’ `onDrop`) or picked from the platform’s file dialog on a press, checked by type, size and count. The drag states (Dropzone.Show `when` idle, valid or invalid) come from the primitives’ portable drag (`onDragEnter`, `onDragLeave`: the files’ count and MIME types), on the DOM and on the canvases alike.',
   props: [
     { name: 'onDrop', type: '(files: File[]) => void', description: 'The accepted files.' },
     { name: 'onReject', type: '(rejections: { file, reasons: string[] }[]) => void', description: 'The rejected ones and why, as codes (`wrong-type`, `too-large`, `too-small`, `too-many`) that `REJECT_LABELS` words.' },
